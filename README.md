@@ -1,7 +1,9 @@
 # herdr-hermitd
 
-[![License](https://img.shields.io/github/license/gtapps/herdr-hermitd)](LICENSE)
-[![herdr plugin](https://img.shields.io/badge/herdr-plugin-blue)](https://herdr.dev/plugins)
+[![Release](https://img.shields.io/github/v/release/gtapps/herdr-hermitd?include_prereleases&label=release)](https://github.com/gtapps/herdr-hermitd/releases)
+[![herdr](https://img.shields.io/badge/herdr-0.9.5%2B-blue)](https://herdr.dev/plugins)
+[![hermitd](https://img.shields.io/badge/hermitd-1.4.54%2B-blue)](https://github.com/gtapps/hermitd)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Your [hermitd](https://github.com/gtapps/hermitd) agents, right inside [herdr](https://herdr.dev).
 

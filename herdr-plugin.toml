@@ -1,0 +1,31 @@
+id = "gtapps.hermitd"
+name = "hermitd"
+version = "0.0.1"
+description = "Panes for hermitd residents, with their background helpers' status"
+min_herdr_version = "0.9.5"
+platforms = ["linux", "macos"]
+
+[[startup]]
+command = ["sh", "run.sh", "bun", "sync.ts", "--open"]
+
+[[actions]]
+id = "open"
+title = "hermitd: open the hermits pane"
+command = ["sh", "run.sh", "bun", "sync.ts", "--open"]
+
+[[actions]]
+id = "helpers"
+title = "hermitd: refresh helpers"
+command = ["sh", "run.sh", "bun", "sync.ts", "--helpers"]
+
+[[panes]]
+id = "sync"
+title = "hermits"
+placement = "tab"
+command = ["sh", "run.sh", "bun", "sync.ts"]
+
+[[panes]]
+id = "resident"
+title = "resident"
+placement = "tab"
+command = ["sh", "run.sh", "sh", "attach.sh", "resident"]

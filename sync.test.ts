@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { metadataArgs, plan, wanted, workspaceOf, type Hermit, type Pane, type Snapshot } from './sync';
+import { closeOwned, metadataArgs, plan, wanted, workspaceOf, type Hermit, type Pane, type Snapshot } from './sync';
 
 const hermit = (name: string, transport = 'up'): Hermit => ({ name, project_dir: `/p/${name}`, runtime: 'docker', transport, state: 'present' });
 const pane = (pane_id: string, workspace_id: string, cwd: string): Pane => ({ pane_id, tab_id: `${workspace_id}:t`, workspace_id, cwd, terminal_id: `term_${pane_id}` });
@@ -30,4 +30,13 @@ test('metadataArgs reports the title and the task counts as tokens', () => {
   expect(metadataArgs({ ...hermit('x'), agent_name: 'X', working_on: 'Fix it', open: 3, waiting: 0 }))
     .toEqual(['--display-agent', 'X', '--title', 'Fix it', '--token', 'open=3', '--token', 'waiting=0']);
   expect(metadataArgs({ ...hermit('x'), working_on: null })).toEqual(['--display-agent', 'x', '--clear-title']);
+});
+
+test('closeOwned closes a live pane, forgets a gone one, and keeps one whose close failed', () => {
+  const closed: string[] = [];
+  const live = new Set(['a:p1 term_1']);
+  expect(closeOwned('a:p1 term_1', live, id => { closed.push(id); })).toBe(true);
+  expect(closed).toEqual(['a:p1']);
+  expect(closeOwned('a:p2 term_2', live, () => { throw new Error('unexpected'); })).toBe(true);
+  expect(closeOwned('a:p1 term_1', live, () => { throw new Error('plugin pane not found'); })).toBe(false);
 });

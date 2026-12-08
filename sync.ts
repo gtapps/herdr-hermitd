@@ -71,6 +71,12 @@ export function plan(want: Want[], owned: Record<string, string>, live: Set<stri
   };
 }
 
+// Closes an owned pane; true once it is gone. A plain pane close, because herdr drops
+// plugin ownership of open panes when the plugin is unlinked and installed again.
+export function closeOwned(pane: string, live: Set<string>, close = (id: string) => { run(HERDR, ['pane', 'close', id]); }): boolean {
+  return !live.has(pane) || attempt(() => close(paneId(pane)));
+}
+
 function openPane(w: Want): string {
   // No --cwd: herdr resolves the manifest's relative command paths against the working directory.
   const pane: Pane = herdr('plugin', 'pane', 'open', '--plugin', PLUGIN, '--entrypoint', 'resident', '--placement', 'tab',
@@ -128,12 +134,11 @@ async function loop() {
       const live = new Set(all.panes.map(ref));
       const { open, close } = plan(want, owned, live);
       for (const key of close) {
+        // Kept on a failed close, so the next tick retries it instead of opening a second pane.
+        if (!closeOwned(owned[key], live)) continue;
         const hermit = hermits.find(h => key.endsWith(`:${h.project_dir}`));
-        attempt(() => {
-          if (live.has(owned[key])) run(HERDR, ['plugin', 'pane', 'close', paneId(owned[key])]);
-          // Also when the pane is already gone: its tmux client can outlive it in a container.
-          if (hermit) run('sh', [path.join(ROOT, 'attach.sh'), 'release'], hermitEnv(hermit));
-        });
+        // Also when the pane is already gone: its tmux client can outlive it in a container.
+        if (hermit) attempt(() => run('sh', [path.join(ROOT, 'attach.sh'), 'release'], hermitEnv(hermit)));
         delete owned[key];
       }
       if (close.length) write('panes.json', owned);
@@ -160,8 +165,8 @@ async function loop() {
 }
 
 // One failing hermit must not stop the others.
-function attempt(fn: () => void) {
-  try { fn(); } catch (error) { console.error(`[hermitd] ${new Date().toLocaleTimeString()} ${(error as Error).message}`); }
+function attempt(fn: () => void): boolean {
+  try { fn(); return true; } catch (error) { console.error(`[hermitd] ${new Date().toLocaleTimeString()} ${(error as Error).message}`); return false; }
 }
 
 function render(hermits: Hermit[], want: Want[], helpers: Map<string, Helper[]>, helpersAt: string) {
